@@ -1,0 +1,6 @@
+# 轻量核查，Python 3.12。直接依赖按本次实际运行环境固定。
+numpy==2.3.5
+pandas==2.2.3
+scipy==1.17.0
+scikit-learn==1.8.0
+matplotlib==3.10.8

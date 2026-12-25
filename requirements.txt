@@ -1,0 +1,19 @@
+# Python 3.10–3.12。先按机器 CUDA 情况安装 PyTorch 2.5.1，再安装本文件。
+# transformers/peft/accelerate 沿用此前整理版的候选组合，需在实际机器重验。
+torch==2.5.1  # 深度学习张量、自动求导、神经网络和优化器；先按服务器CUDA安装匹配版本。
+transformers==4.46.3  # 加载ESM/BERT/T5编码器、分词器、权重与调度器。
+peft==0.13.2  # 在对应骨干注意力Q/K/V映射中注入LoRA。
+accelerate==0.34.2  # PEFT及相关模型加载所需的运行依赖；本包训练循环主要使用PyTorch。
+huggingface-hub==0.26.2  # 访问模型仓库或读取缓存；使用本地模型时不需要在线下载权重。
+tokenizers==0.20.3  # Transformers依赖的分词运行组件；按骨干选择ESM/BERT/T5分词器。
+safetensors==0.4.5  # 兼容读取模型目录中的安全张量权重文件。
+biopython==1.84  # 计算五项理化特征；结构倾向按1.84定义固定。
+numpy>=1.26,<3  # 数组运算、标签/特征处理及随机状态。
+pandas>=2.1,<3  # 读取CSV、组织逐样本预测和实验结果表。
+scikit-learn>=1.4,<2  # 划分、StandardScaler以及分类/回归指标。
+scipy>=1.11,<2  # 计算Pearson/Spearman相关系数。
+matplotlib>=3.8,<4  # 绘制混淆矩阵、ROC/PR、概率分布、回归散点和残差。
+sentencepiece==0.2.0  # ProtT5分词器需要的SentencePiece运行组件。
+protobuf==5.29.3  # SentencePiece/T5分词器转换与序列化依赖。
+
+tqdm>=4.66,<5  # 搜索、突变优化进度显示。

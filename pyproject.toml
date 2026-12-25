@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safp-research-local"
+version = "0.4.0rc1"
+description = "Self-assembling peptide classification, AP regression, sequence screening and mutation design — research snapshot"
+requires-python = ">=3.10,<3.13"
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+packages = ["safp"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
