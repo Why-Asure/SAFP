@@ -1,93 +1,69 @@
-# SAFP-Research · 自组装肽识别、回归与序列搜索
+# MT-ESM-SAP
 
-**0.4.0rc1** · 中文使用说明见 [安装与操作](docs/OPERATIONS.md) 和 [本地验收记录](docs/VALIDATION.md)。
-先在独立环境执行 `python tools/install.py --backend cpu`，再运行人工示例。真实研究数据请保留在仓库之外。
+**ESM2-based prediction and computational design of self-assembling peptides**
 
-|实验|统一入口|核心输出|
-|---|---|---|
-|SAFP 分类|`study.py train` 或 `train_classification.py`|类别、P(SAFP)、分类指标|
-|AP 回归|`study.py train` 或 `train_regression.py`|连续 AP、MAE、RMSE、相关性|
-|空间搜索|`study.py screen`|筛选统计、候选序列、相似度与多样性|
-|突变优化|`study.py mutate`|突变效应、精确穷举、GA 对照、上位性|
+[![Core tests](https://github.com/Why-Asure/SAFP/actions/workflows/core.yml/badge.svg?branch=main)](https://github.com/Why-Asure/SAFP/actions/workflows/core.yml)
+![Python 3.10–3.12](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB)
+![Version 0.4.0rc1](https://img.shields.io/badge/version-0.4.0rc1-64748b)
 
+[Architecture](#model-architecture) · [Installation](#installation) · [Quick verification](#quick-verification) · [Research workflows](#research-workflows) · [Reproducibility](#validation-and-reproducibility) · [Chinese user manual](docs/OPERATIONS.md)
 
-Research code for self-assembling peptide (SAFP) classification, aggregation
-propensity (AP) regression, sequence-space screening and mutation-guided
-optimization. **Release candidate — private review first.**
+## Overview
 
-This repository keeps the original research workflows and provides unified
-single-task training and separate-model scoring. The two single-task models
-are trained independently; downstream scores can also come from the distinct
-historical joint-model route. Neither route is experimental confirmation of
-peptide self-assembly.
+MT-ESM-SAP is a peptide sequence modeling framework for self-assembling peptide (SAFP) classification and aggregation propensity (AP) regression. It combines a protein language model with parameter-efficient adaptation, multi-scale convolution, residue-level attention pooling and physicochemical features.
 
-[中文安装与操作手册](docs/OPERATIONS.md) · [历史模型与复现](docs/REPRODUCIBILITY.md) ·
-[发布检查](docs/RELEASE.md) · [验证范围](docs/VALIDATION.md)
+The main research workflow uses **two independently trained single-task models**: a classifier that estimates the probability of self-assembly under the dataset's label definition, and a regressor that predicts continuous AP. Their scores can be integrated into downstream sequence-space screening and mutation-guided optimization. The repository also preserves distinct historical and optional joint-model workflows for comparison.
 
-## Workflow
+| Research task | Entry point | Output |
+| --- | --- | --- |
+| SAFP classification | `train_classification.py` | Class prediction, P(SAFP), classification metrics |
+| AP regression | `train_regression.py` | Continuous AP, regression metrics |
+| Sequence-space screening | `study.py screen` | Scored sequences and filtered candidates |
+| Mutation optimization | `study.py mutate` | Mutation effects, exact search, GA and epistasis |
 
-```mermaid
-flowchart TD
- A["Peptide sequences and AP labels"] --> B[Clean and fix train / validation / test splits]
- B --> C[Independent classification model]
- B --> D[Independent AP regression model]
- C --> E[SAFP probability]
- D --> F[Predicted AP]
- E --> G[Fixed-length sequence-space screening]
- F --> G
- G --> H[Composition / novelty / diversity filtering]
- E --> I["A/B peptide mutation scoring"]
- F --> I
- I --> J[Saturation mutagenesis]
- J --> K[Exact K-site enumeration]
- J --> L[Mutation-guided genetic algorithm]
- K --> M[Compare GA with exhaustive optimum]
- L --> M
-```
+## Model architecture
 
-Architecture: ESM2-t6-8M-UR50D, Q/K/V LoRA, learned residue attention pooling,
-1D CNN kernels 3/5/7, and five physicochemical descriptors. The Full+Phys
-configuration produces a 709-dimensional feature vector (320+384+5).
-Classification uses AP > 1.5 as the dataset label definition; regression
-predicts continuous AP. Configurations are new training recipes, **not**
-assertions of exact historical training hyperparameters.
+![MT-ESM-SAP architecture and research workflow: independent prediction models with ESM2, LoRA, attention pooling, multi-scale CNN and physicochemical features](docs/mt-esm-sap-architecture.svg)
 
-## Installation (Linux, modern environment)
+The Full+Phys architecture uses ESM2-t6-8M-UR50D with LoRA on the query, key and value projections, a selected hidden layer, learned residue attention pooling (320D), and three 1D convolution branches with kernel sizes 3, 5 and 7 (128 channels each; 384D after masked max pooling). Five standardized physicochemical descriptors (molecular weight, aromaticity, instability index, GRAVY and isoelectric point) are concatenated with the learned representations, yielding a 709D vector normalized by LayerNorm.
 
-Python 3.12 recommended. Install in a fresh environment; do not upgrade the
-original research server environment in place.
+Each single-task run trains its own instance of this architecture and its own prediction head. The classifier uses the dataset label definition AP > 1.5; the regressor predicts continuous AP on the original scale (inverse transformed when the target is standardized). The supplied L2 configurations are current training recipes, not a claim of exact historical hyperparameter recovery.
+
+## Installation
+
+Linux is the verified platform; Python 3.12 is recommended. Use a fresh environment rather than upgrading an existing historical research environment.
 
 ```bash
+git clone https://github.com/Why-Asure/SAFP.git
+cd SAFP
 conda create -n safp-research python=3.12 pip -y
 conda activate safp-research
 python tools/install.py --backend cpu
 python -m pip check
-python -c "import safp.runner; print(safp.runner.__file__)"
 ```
 
-For CUDA 12.4 use `python tools/install.py --backend cu124` in a separate environment. See the tested CPU lock in
-`env/requirements-linux-cpu-py312.lock`. Historical checkpoint replay uses
-a separate legacy environment (Python 3.9, Transformers 4.30.2, PEFT 0.3.0).
+For CUDA 12.4, use `python tools/install.py --backend cu124` in a separate environment and check compatibility on a GPU node. The verified Linux CPU dependency lock is [env/requirements-linux-cpu-py312.lock](env/requirements-linux-cpu-py312.lock). For historical environments, see [historical reproducibility](docs/REPRODUCIBILITY.md).
 
-## Offline smoke test
+## Quick verification
 
-After environment installation, the smoke script uses a randomly initialized
-tiny ESM and fictional data. It does not require pretrained weights or a
-network connection, and its output must not be interpreted as research data.
+After installation, run the automated tests and end-to-end smoke test:
 
 ```bash
 python -m unittest discover -s tests -v
-python tools/smoke.py --design --out local/smoke_release
+python tools/smoke.py --design --figures --out local/smoke_release
 ```
 
-Add `--figures` for five optional interpretation figures. This release adds
-independent-model downstream CLI tests to the earlier synthetic test suite.
-See the validation document for what has and has not been executed.
+The smoke test generates fictional inputs and a randomly initialized tiny ESM model. It runs without downloading pretrained weights and verifies training, model persistence, inference and the downstream design pipeline. Use a fresh output directory for repeated runs.
 
-## Main research commands
+The live **Core tests** badge above reports the status of the repository's [GitHub Actions workflow](.github/workflows/core.yml), which checks the CPU environment, unit tests, smoke test and quick A/B workflow. It does not certify scientific performance or experimental validation.
 
-Prepare real data (columns `sequence,AP`; use licensed data only), then train
-with the same frozen splits, or with separately documented historical splits:
+## Research workflows
+
+All commands below start from the repository root. Use authorized datasets and retain the actual train/validation/test splits, configuration, checkpoints and scalers. The examples in this repository are fictional.
+
+### 1. Prepare data and train independent models
+
+Input CSV: `sequence,AP` (continuous AP, not binary labels). For historical comparisons, use the original frozen splits where available; the following random split is for a new experiment.
 
 ```bash
 python prepare_data.py --mode random --data-csv data/peptides.csv --output-dir data/prepared
@@ -95,48 +71,72 @@ python train_classification.py --config configs/classification_L2.json --data-di
 python train_regression.py --config configs/regression_L2.json --data-dir data/prepared --run-name reg_L2 --max-length 32 --device cuda
 ```
 
-Screen using the two saved runs (classifier probability and original-scale AP
-computed for the same sequences):
-
-```bash
-python workflows/search/01_exhaustive_screen_fixed_length.py \
-  --classification_run runs/cls_L2 --regression_run runs/reg_L2 \
-  --length 5 --max_sequences 1000 --out_dir outputs/pilot --device cuda
-```
-
-The pilot is a deterministic prefix, not a random sample. Remove the
-`--max_sequences` limit for the full 20^5 library only after testing. See the
-manual for composition/similarity screening, A/B pair format, saturation,
-exact enumeration, GA, and epistasis.
-
-## Coordinated workflow
-
-The training command below consumes the frozen split and a local ESM2 directory.
-Choose this route or the individual commands above. All output paths must be fresh.
-Use `--dry-run` to inspect the ordered commands. Omit `--quick` for the configured multi-seed GA.
+Alternatively, train and audit both models using the coordinated interface and your local pretrained ESM2 directory:
 
 ```bash
 python study.py train --base "$HOME/esm2_8m_local" --device cuda
-python study.py screen --limit 1000 --out outputs/pilot --device cuda
-python study.py mutate --dataset data/peptides.csv --pairs data/pairs.csv \
+```
+
+### 2. Predict and verify
+
+```bash
+python predict.py --run-dir runs/cls_L2 --sequence ARHWTV --output-csv outputs/cls_one.csv --device cpu
+python predict.py --run-dir runs/reg_L2 --input-csv examples/query.csv --output-csv outputs/reg_batch.csv --device cpu
+python verify_metrics.py runs/cls_L2
+python verify_metrics.py runs/reg_L2
+python verify_reload.py runs/cls_L2 runs/reg_L2 --device cpu
+```
+
+Each trained run contains model and tokenizer files, scaler parameters, frozen splits, predictions, metrics, a training configuration and provenance records.
+
+### 3. Screen peptide sequence space
+
+```bash
+python study.py screen --cls runs/cls_L2 --reg runs/reg_L2 \
+  --length 5 --limit 1000 --out outputs/pilot --device cuda
+```
+
+The pilot is a deterministic prefix, not a random sample. After checking the pilot, use the documented full-space option for all 20⁵ = 3,200,000 pentapeptides. Composition, similarity and diversity filtering use explicit reference datasets; read the operation manual before full-scale screening.
+
+### 4. Optimize peptide sequences
+
+```bash
+python study.py mutate --cls runs/cls_L2 --reg runs/reg_L2 \
+  --dataset data/peptides.csv --pairs data/pairs.csv \
   --train data/prepared/train.csv --quick --out outputs/ab_pilot --device cuda
 ```
 
-## Repository
+This workflow includes saturation mutagenesis, exact K-site enumeration, mutation-guided genetic algorithms and comparison of GA results with the exact optimum where enumerated. It also supports epistasis analysis. See the manual for input pair format, thresholds, full GA settings and interpretation. Use `--dry-run` with the coordinated commands to inspect their execution plan.
+
+## Repository structure
 
 | Path | Purpose |
-|---|---|
-| `safp/`, `configs/` | Common model, data and training implementation |
-| `train_classification.py`, `train_regression.py` | Main single-task entry points |
-| `prepare_data.py`, `predict.py` | Data preparation and inference |
-| `workflows/search/` | Fixed-length screening and candidate filters |
-| `workflows/ab/` | In-silico mutation, exhaustive search, GA and comparison |
-| `workflows/legacy_train/`, `workflows/legacy_replay/` | Historical definitions and strict replay |
-| `workflows/graph/`, `interpretability_single_task.py` | Optional generalization and explanation workflows |
-| `tests/`, `tools/`, `.github/workflows/` | Tests, audits, synthetic smoke and CI |
-| `examples/`, `env/`, `docs/` | Fictional inputs, environments and manuals |
+| --- | --- |
+| [`safp/`](safp/) | Model, features, training and inference implementation |
+| [`configs/`](configs/) | Training configurations and ablation settings |
+| [`workflows/search/`](workflows/search/) | Sequence-space screening and candidate filters |
+| [`workflows/ab/`](workflows/ab/) | In-silico mutation, exact search, GA and epistasis |
+| [`workflows/graph/`](workflows/graph/) | Similarity-aware data splitting and generalization |
+| [`workflows/legacy_train/`](workflows/legacy_train/) and [`workflows/legacy_replay/`](workflows/legacy_replay/) | Historical training and strict replay |
+| [`tests/`](tests/), [`tools/`](tools/) | Tests, audits and synthetic smoke checks |
+| [`examples/`](examples/), [`env/`](env/), [`docs/`](docs/) | Fictional inputs, environment specifications and documentation |
 
-No real peptide tables, unpublished output tables, trained checkpoints, private
-paths, or private manifests are distributed in this source package. No license
-or author information is assumed; the project owners should approve both
-before making the repository public.
+## Validation and reproducibility
+
+The original source snapshot (version 0.4.0rc1) recorded 52 passing unit tests and successful Linux CPU smoke tests using synthetic data. The initial public import also completed its [GitHub Actions core workflow](https://github.com/Why-Asure/SAFP/actions/runs/51987121548) successfully.
+
+These checks establish software execution and data-flow behavior, not reproduction of all reported research results. Historical classification sample replay agreed with archived predictions, but historical regression checkpoint identity and downstream scoring identity remain unconfirmed. See [historical experiments and reproducibility](docs/REPRODUCIBILITY.md) for exact scope.
+
+This source repository does not distribute actual research datasets, trained checkpoints, unpublished prediction tables or private verification manifests. Running the scientific workflows requires the appropriate authorized inputs. Computational predictions are not experimental confirmation of peptide self-assembly.
+
+## Documentation
+
+- [Chinese installation and operation manual](docs/OPERATIONS.md) — full commands, environments, training, screening and optimization.
+- [Validation record (Chinese)](docs/VALIDATION.md) — tested procedures and their limits.
+- [Historical experiments and reproducibility](docs/REPRODUCIBILITY.md) — checkpoint formats, replay and evidence preservation.
+
+## Code availability
+
+The source is publicly available at **https://github.com/Why-Asure/SAFP**.
+
+For the original released source snapshot, see commit [`7a18797`](https://github.com/Why-Asure/SAFP/commit/7a1879792646cfff22ce2934520eca313ef5aebd). A public repository is not itself an open-source license; reuse and redistribution terms have not yet been specified.

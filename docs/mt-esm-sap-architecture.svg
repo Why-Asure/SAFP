@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="670" viewBox="0 0 1120 670" role="img" aria-labelledby="title desc">
+<title id="title">MT-ESM-SAP model architecture and research workflow</title>
+<desc id="desc">An ESM2 LoRA encoder provides 320-dimensional residue features to attention pooling and multi-scale convolution. Five standardized physicochemical descriptors join these features. Each classifier or regressor independently instantiates this architecture. Their predictions guide screening and mutation optimization.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#61748b"/></marker></defs>
+<rect width="1120" height="670" rx="14" fill="#fff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#24364b">
+<text x="30" y="34" font-size="24" font-weight="700">MT-ESM-SAP</text>
+<text x="30" y="58" font-size="15" fill="#53677b">Independent peptide prediction models and downstream design workflows</text>
+<rect x="24" y="76" width="1072" height="352" rx="12" fill="#f4f7fa" stroke="#cfdae5"/>
+<text x="44" y="103" font-size="16" font-weight="700" fill="#3d536b">Model architecture · Full+Phys configuration</text>
+<text x="1074" y="103" text-anchor="end" font-size="13" fill="#53677b">Instantiated and trained separately for each task</text>
+<g fill="none" stroke="#61748b" stroke-width="2" marker-end="url(#arrow)">
+<path d="M190 185H218"/><path d="M390 185H411V150H435"/><path d="M390 185H411V225H435"/>
+<path d="M620 150H640V196H665"/><path d="M620 225H640V196H665"/>
+<path d="M116 222V305H435"/><path d="M620 305H750V236"/>
+<path d="M835 196H858V158H880"/><path d="M835 196H858V263H880"/>
+</g>
+<rect x="44" y="148" width="146" height="74" rx="9" fill="#fff" stroke="#9bacc0"/>
+<text x="117" y="173" text-anchor="middle" font-size="15" font-weight="700">Peptide sequence</text>
+<text x="117" y="196" text-anchor="middle" font-family="monospace" font-size="15" fill="#466782">A R H W T V</text>
+<rect x="218" y="134" width="172" height="102" rx="9" fill="#e2edf6" stroke="#93abc3"/>
+<text x="304" y="158" text-anchor="middle" font-size="17" font-weight="700">ESM2 + LoRA</text><text x="304" y="181" text-anchor="middle" font-size="13">8M backbone · Q/K/V</text><text x="304" y="202" text-anchor="middle" font-size="13">Selected hidden layer</text><text x="304" y="222" text-anchor="middle" font-size="13">320D per residue</text>
+<rect x="435" y="121" width="185" height="58" rx="8" fill="#e2edf6" stroke="#93abc3"/><text x="527" y="145" text-anchor="middle" font-size="15" font-weight="700">Attention pooling</text><text x="527" y="165" text-anchor="middle" font-size="13">Global features · 320D</text>
+<rect x="435" y="191" width="185" height="68" rx="8" fill="#e2edf6" stroke="#93abc3"/><text x="527" y="214" text-anchor="middle" font-size="15" font-weight="700">Multi-scale CNN</text><text x="527" y="233" text-anchor="middle" font-size="13">Kernels 3 / 5 / 7</text><text x="527" y="250" text-anchor="middle" font-size="13">Max pooling · 384D</text>
+<rect x="435" y="274" width="185" height="63" rx="8" fill="#e7eff0" stroke="#9eb5bb"/><text x="527" y="297" text-anchor="middle" font-size="15" font-weight="700">Physicochemical</text><text x="527" y="316" text-anchor="middle" font-size="12.5">MW · Aromaticity · Instability</text><text x="527" y="330" text-anchor="middle" font-size="12.5">GRAVY · pI (5D, scaled)</text>
+<rect x="665" y="156" width="170" height="80" rx="9" fill="#f7e7e5" stroke="#bc7975" stroke-width="1.4"/>
+<text x="750" y="180" text-anchor="middle" font-size="16" font-weight="700" fill="#963f3a">Feature fusion</text><text x="750" y="202" text-anchor="middle" font-size="14">320 + 384 + 5 = 709D</text><text x="750" y="222" text-anchor="middle" font-size="13">Concatenate + LayerNorm</text>
+<rect x="880" y="121" width="196" height="74" rx="9" fill="#fff" stroke="#bc7975" stroke-width="1.4"/><text x="978" y="145" text-anchor="middle" font-size="15" font-weight="700" fill="#963f3a">Classification head</text><text x="978" y="166" text-anchor="middle" font-size="13">256D MLP → 2 logits</text><text x="978" y="183" text-anchor="middle" font-size="13">Softmax → P(SAFP)</text>
+<rect x="880" y="226" width="196" height="74" rx="9" fill="#fff" stroke="#bc7975" stroke-width="1.4"/><text x="978" y="250" text-anchor="middle" font-size="15" font-weight="700" fill="#963f3a">Regression head</text><text x="978" y="271" text-anchor="middle" font-size="13">256D MLP → 1 value</text><text x="978" y="288" text-anchor="middle" font-size="13">Predicted AP (original scale)</text>
+<text x="44" y="366" font-size="14" fill="#53677b">Training labels: AP &gt; 1.5 defines the positive class; continuous AP is the regression target.</text>
+<text x="44" y="390" font-size="14" fill="#53677b">Each model has its own encoder, LoRA parameters, fusion layers, head and saved checkpoint.</text>
+<text x="44" y="410" font-size="13" fill="#53677b">This diagram describes the current single-task implementation, not the historical joint-model route.</text>
+<rect x="24" y="443" width="1072" height="203" rx="12" fill="#f4f7fa" stroke="#cfdae5"/>
+<text x="44" y="470" font-size="16" font-weight="700" fill="#3d536b">Research workflow</text>
+<g fill="none" stroke="#61748b" stroke-width="2" marker-end="url(#arrow)"><path d="M261 546H300"/><path d="M510 546H532V513H559"/><path d="M510 546H532V593H559"/></g>
+<rect x="44" y="508" width="217" height="76" rx="9" fill="#fff" stroke="#9bacc0"/><text x="152" y="532" text-anchor="middle" font-size="15" font-weight="700">Independent saved models</text><text x="152" y="553" text-anchor="middle" font-size="13">Classifier + AP regressor</text><text x="152" y="571" text-anchor="middle" font-size="13">Same query sequences</text>
+<rect x="300" y="508" width="210" height="76" rx="9" fill="#f7e7e5" stroke="#bc7975"/><text x="405" y="535" text-anchor="middle" font-size="16" font-weight="700" fill="#963f3a">Prediction scores</text><text x="405" y="559" text-anchor="middle" font-size="15">P(SAFP) + predicted AP</text>
+<rect x="559" y="485" width="517" height="56" rx="8" fill="#e2edf6" stroke="#93abc3"/><text x="576" y="507" font-size="15" font-weight="700">Sequence-space screening</text><text x="576" y="526" font-size="13">Enumeration → scoring → composition, novelty and diversity filters</text>
+<rect x="559" y="565" width="517" height="56" rx="8" fill="#e2edf6" stroke="#93abc3"/><text x="576" y="587" font-size="15" font-weight="700">Mutation-guided optimization</text><text x="576" y="606" font-size="13">Saturation → exact K-site search / GA → comparison and epistasis</text>
+<text x="44" y="632" font-size="13" fill="#53677b">Computational candidates require independent experimental validation.</text>
+</g></svg>

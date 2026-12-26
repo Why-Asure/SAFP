@@ -34,6 +34,6 @@ python study.py mutate --cls local/check/runs/classification --reg local/check/r
 
 ## 验证边界
 
-- 上述步骤未加载真实研究权重。尚未在集群 GPU 或真实全量五肽空间上重跑，也未执行远端 Actions。
+- 上述步骤未加载真实研究权重。尚未在集群 GPU 或真实全量五肽空间上重跑。首次交付时未执行远端 Actions；公开仓库导入后，初次 [GitHub Actions core 工作流](https://github.com/Why-Asure/SAFP/actions/runs/51987121548) 已成功完成（源码合并提交 `23a087e`）。远端检查仍为 CPU 工程测试，不代表真实模型或科研结果复现。
 - 旧版分类样本预测与归档相符。旧回归候选检查点与历史预测表存在差异。详见 [历史回放](REPRODUCIBILITY.md)。
 - 论文图表使用真实的每轮来源、测试集、特征参数和历史版本记录。模型分值仅供计算筛选。
