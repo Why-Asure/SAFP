@@ -1,0 +1,5 @@
+experiment	task	protocol	seed	config	code_commit	split_hash	model_sha256	predictions	metrics	status
+classification_main	classification									pending_verification
+regression_main	regression									pending_verification
+screening	sequence_screening									pending_verification
+mutation	ab_ga									pending_verification

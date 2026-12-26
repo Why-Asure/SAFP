@@ -1,0 +1,22 @@
+# Direct dependencies observed in user's original Python 3.9.23 server.
+# Install torch 2.6.0+cu124 separately. Do NOT use with modern editable package.
+transformers==4.30.2
+peft==0.3.0
+accelerate==0.20.3
+tokenizers==0.13.3
+huggingface_hub==0.36.2
+safetensors==0.7.0
+biopython==1.85
+numpy==1.26.4
+pandas==1.5.3
+scikit-learn==1.6.1
+scipy==1.13.1
+matplotlib==3.7.5
+tqdm==4.68.1
+datasets==2.12.0
+pyarrow==10.0.1
+tensorboard==2.10.0
+protobuf==3.19.6
+seaborn==0.13.2
+numba==0.60.0
+# This is an observed direct-dependency subset, not a freshly tested lock.

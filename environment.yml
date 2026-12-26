@@ -1,0 +1,10 @@
+# Create the isolated interpreter first. From the repository root then run
+# conda activate safp-research
+# python tools/install.py --backend cpu       # or cu124 instead of cpu
+name: safp-research
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - git
